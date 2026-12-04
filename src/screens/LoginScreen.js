@@ -66,8 +66,7 @@ export default function LoginScreen({ onContinuar }) {
     }
   };
 
-  return (
-    
+  return (    
     <KeyboardAvoidingView
       style={{flex:1}}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}> 
@@ -78,7 +77,6 @@ export default function LoginScreen({ onContinuar }) {
 
         <View style={styles.container}>
           <StatusBar style="auto" />
-
 
           <LogoSolver size={80} />
 
@@ -141,8 +139,7 @@ export default function LoginScreen({ onContinuar }) {
         </View>
 
       </ScrollView>
-    </KeyboardAvoidingView>  
-    
+    </KeyboardAvoidingView>      
   );
 }
 

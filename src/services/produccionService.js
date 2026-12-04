@@ -1,4 +1,4 @@
-
+import EventSource from 'react-native-sse';
 import { API_BASE_URL } from '../config/api';
 
 export async function obtenerProducciones(token, fecha = null, empresa = null) {
@@ -59,4 +59,57 @@ export async function obtenerProducciones(token, fecha = null, empresa = null) {
       errorConexion: true,
     };
   }
+}
+
+// ... tu función obtenerProducciones existente se mantiene intacta ...
+export function suscribirProduccionesSSE({
+  token,
+  fecha,
+  empresa = '',
+  ultimoId = 0,
+  onNuevaProduccion,
+  onCambioEstado,
+  onError,
+}) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+    return null;
+  }
+
+  const parametros = new URLSearchParams();
+  if (fecha) parametros.append('fecha', fecha);
+  if (empresa !== '' && empresa !== null) parametros.append('empresa', String(empresa));
+  parametros.append('ultimo_id', String(ultimoId || 0));
+
+  const url = `${API_BASE_URL}/api/producciones/stream?${parametros.toString()}`;
+
+  const es = new EventSource(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'text/event-stream',
+    },
+    pollingInterval: 3000, // reconexión automática limpia cuando el servidor cierra a los 25s
+  });
+
+  es.addEventListener('nueva_produccion', (event) => {
+    if (!event?.data) return;
+    try {
+      const data = JSON.parse(event.data);
+      onNuevaProduccion?.(data);
+    } catch (e) {
+      console.warn('Error parseando nueva_produccion SSE:', e);
+    }
+  });
+
+  es.addEventListener('estado_produccion_actualizado', () => {
+    onCambioEstado?.();
+  });
+
+  es.addEventListener('error', (event) => {
+    onError?.(event);
+  });
+
+  return () => {
+    es.removeAllEventListeners();
+    es.close();
+  };
 }

@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../config/api'; //contiene la url almacenada en un archivo
 
 export async function iniciarSesion(usuario, contrasena) {
-  try {
+  try {    
     const respuesta = await fetch(`${API_BASE_URL}/api/login`, {
       method: 'POST',
       headers: {
