@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View, Image,} from 'react-native';
 import * as Location from 'expo-location';
@@ -45,6 +46,67 @@ export default function MarcarAsistenciaScreen({ token, onVolver }) {
     cargar();
   }, [cargar]);
 
+  const cantidadLlegadas = empresas.reduce(
+    (total, empresa) => total + (empresa.turnos || []).filter(
+      (turno) => turno.accion === 'marcar_llegada'
+    ).length,
+    0
+  );
+
+  const cantidadSalidas = empresas.reduce(
+    (total, empresa) => total + (empresa.turnos || []).filter(
+      (turno) => turno.accion === 'marcar_salida'
+    ).length,
+    0
+  );
+
+  // Obtiene la ubicación una sola vez por operación de llegada.
+  // La marcación individual y la masiva reutilizan esta función.
+  const obtenerUbicacion = async () => {
+    const permiso = await Location.requestForegroundPermissionsAsync();
+
+    if (permiso.status !== 'granted') {
+      Alert.alert(
+        'Ubicación requerida',
+        'Para marcar llegada debes permitir el acceso a tu ubicación.'
+      );
+      return null;
+    }
+
+    const posicion = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+
+    return {
+      lat: posicion.coords.latitude,
+      lon: posicion.coords.longitude,
+    };
+  };
+
+  // Ejecuta una marcación usando el mismo servicio existente.
+  // No muestra alertas ni recarga: esas tareas corresponden a quien la invoca.
+  const ejecutarMarcacion = async (empresa, turno, ubicacion = null) => {
+    const payload = {
+      accion: turno.accion,
+      grupo_id: empresa.grupo_id,
+      turno_id: turno.turno_id,
+    };
+
+    if (turno.accion === 'marcar_llegada') {
+      if (!ubicacion) {
+        throw new Error('No se obtuvo la ubicación necesaria para marcar llegada.');
+      }
+      payload.lat = ubicacion.lat;
+      payload.lon = ubicacion.lon;
+    } else {
+      // La salida conserva la fecha original de la jornada y no solicita GPS.
+      payload.fecha_jornada = turno.fecha_jornada;
+    }
+
+    return await registrarMarcacion(token, payload);
+  };
+
+  // Marcación individual: conserva el flujo actual de cada tarjeta.
   const marcar = async (empresa, turno) => {
     if (bloqueo.current) {
       return;
@@ -54,49 +116,18 @@ export default function MarcarAsistenciaScreen({ token, onVolver }) {
     setProcesando(true);
 
     try {
-      const payload = {
-        accion: turno.accion,
-        grupo_id: empresa.grupo_id,
-        turno_id: turno.turno_id,
-      };
+      let ubicacion = null;
 
-      // La llegada requiere GPS.
       if (turno.accion === 'marcar_llegada') {
-        const permiso =
-          await Location.requestForegroundPermissionsAsync();
-
-        if (permiso.status !== 'granted') {
-          Alert.alert(
-            'Ubicación requerida',
-            'Para marcar llegada debes permitir el acceso a tu ubicación.'
-          );
-          return;
-        }
-
-        const posicion =
-          await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.High,
-          });
-
-        payload.lat = posicion.coords.latitude;
-        payload.lon = posicion.coords.longitude;
-      } else {
-        // La salida conserva la fecha original de la jornada.
-        // No solicita GPS.
-        payload.fecha_jornada = turno.fecha_jornada;
+        ubicacion = await obtenerUbicacion();
+        if (!ubicacion) return;
       }
 
-      const resultado = await registrarMarcacion(
-        token,
-        payload
-      );
+      const resultado = await ejecutarMarcacion(empresa, turno, ubicacion);
 
       Alert.alert(
-        resultado.ok
-          ? 'Marcación registrada'
-          : 'No se pudo marcar',
-        resultado.mensaje ||
-          'Sin respuesta del servidor.'
+        resultado.ok ? 'Marcación registrada' : 'No se pudo marcar',
+        resultado.mensaje || 'Sin respuesta del servidor.'
       );
 
       if (resultado.ok) {
@@ -114,7 +145,79 @@ export default function MarcarAsistenciaScreen({ token, onVolver }) {
     }
   };
 
-  // Función para formatear a YYYY-MM-DD aceptando Date u objetos ISO String de forma segura
+  // Procesa secuencialmente todos los turnos pendientes de una misma acción.
+  // Una falla no detiene las demás marcaciones.
+  const marcarTodas = async (accion) => {
+    if (bloqueo.current) {
+      return;
+    }
+
+    const turnosPendientes = empresas.flatMap((empresa) =>
+      (empresa.turnos || [])
+        .filter((turno) => turno.accion === accion)
+        .map((turno) => ({ empresa, turno }))
+    );
+
+    if (turnosPendientes.length < 2) {
+      return;
+    }
+
+    bloqueo.current = true;
+    setProcesando(true);
+
+    try {
+      let ubicacion = null;
+
+      if (accion === 'marcar_llegada') {
+        ubicacion = await obtenerUbicacion();
+        if (!ubicacion) return;
+      }
+
+      let exitos = 0;
+      const errores = [];
+
+      for (const { empresa, turno } of turnosPendientes) {
+        try {
+          const resultado = await ejecutarMarcacion(empresa, turno, ubicacion);
+
+          if (resultado?.ok) {
+            exitos += 1;
+          } else {
+            errores.push(
+              `${empresa.nombre} - ${turno.turno}: ${resultado?.mensaje || 'No se pudo registrar.'}`
+            );
+          }
+        } catch (error) {
+          errores.push(
+            `${empresa.nombre} - ${turno.turno}: ${error?.message || 'Error inesperado.'}`
+          );
+        }
+      }
+
+      // Actualiza la pantalla una sola vez al terminar todo el lote.
+      await cargar();
+
+      const titulo = accion === 'marcar_llegada'
+        ? 'Resultado de llegadas'
+        : 'Resultado de salidas';
+      const resumen = `${exitos} de ${turnosPendientes.length} marcación(es) registrada(s).`;
+      const detalleErrores = errores.length
+        ? `\n\nNo se pudieron registrar:\n${errores.join('\n')}`
+        : '';
+
+      Alert.alert(titulo, `${resumen}${detalleErrores}`);
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        error?.message || 'No fue posible completar las marcaciones.'
+      );
+    } finally {
+      bloqueo.current = false;
+      setProcesando(false);
+    }
+  };
+
+// Función para formatear a YYYY-MM-DD aceptando Date u objetos ISO String de forma segura
   const formatToYYYYMMDD = (dateInput, salida) => {
     let dateObject = dateInput;
 
@@ -182,6 +285,45 @@ export default function MarcarAsistenciaScreen({ token, onVolver }) {
               No hay marcaciones disponibles ahora.
             </Text>
           )}
+
+        {!cargando && !mensaje && (cantidadLlegadas >= 2 || cantidadSalidas >= 2) && (
+          <View style={styles.contenedorAccionesMasivas}>
+            {cantidadLlegadas >= 2 && (
+              <Pressable
+                disabled={procesando}
+                onPress={() => marcarTodas('marcar_llegada')}
+                accessibilityRole="button"
+                accessibilityLabel="Marcar todas las llegadas pendientes"
+                style={[
+                  styles.botonAccionMasiva,
+                  procesando ? styles.deshabilitado : null,
+                ]}
+              >
+                <Text style={styles.textoBotonAccionMasiva}>
+                  {procesando ? 'Procesando...' : `Marcar todas las llegadas (${cantidadLlegadas})`}
+                </Text>
+              </Pressable>
+            )}
+
+            {cantidadSalidas >= 2 && (
+              <Pressable
+                disabled={procesando}
+                onPress={() => marcarTodas('marcar_salida')}
+                accessibilityRole="button"
+                accessibilityLabel="Marcar todas las salidas pendientes"
+                style={[
+                  styles.botonAccionMasiva,
+                  styles.botonAccionMasivaSalida,
+                  procesando ? styles.deshabilitado : null,
+                ]}
+              >
+                <Text style={styles.textoBotonAccionMasiva}>
+                  {procesando ? 'Procesando...' : `Marcar todas las salidas (${cantidadSalidas})`}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {empresas.map((empresa) => (
           <View
@@ -326,6 +468,29 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
+  contenedorAccionesMasivas: {
+    marginTop: 18,
+    gap: 10,
+  },
+
+  botonAccionMasiva: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+
+  botonAccionMasivaSalida: {
+    backgroundColor: '#047857',
+  },
+
+  textoBotonAccionMasiva: {
+    color: '#ffffff',
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
   empresa: {
     marginTop: 20,
     padding: 16,
@@ -420,7 +585,7 @@ const styles = StyleSheet.create({
   },
   contenedorEmpresa: {
     flexDirection: 'row',       // Coloca los elementos uno al lado del otro
-    alignItems: 'center',        // Alinea verticalmente el texto y la imagen
+    alignItems: 'center',        // Alinea verticalmente la imagen
     backgroundColor: '#ffffff',  // Fondo blanco para resaltar
   },
 });
