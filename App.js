@@ -158,51 +158,6 @@ export default function App() {
             {/* Contenedor Principal Oscuro */}
             <View style={{ width: 220, backgroundColor: '#0D1117', borderRadius: 6, paddingVertical: 6, borderWidth: 1, borderColor: '#21262C' }}>
               
-              {/* Opción 1: Perfil público */}
-              <Pressable 
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 12,
-                  paddingHorizontal: 16,
-                  backgroundColor: pressed ? '#1A1F24' : 'transparent',
-                })}
-              >
-                <Ionicons name="person-outline" size={16} color="#7D8590" style={{ marginRight: 10 }} />
-                <Text style={{ color: '#FFFFFF', fontSize: 14 }}>Perfil público</Text>
-              </Pressable>
-
-              {/* Opción 2: Cuenta */}
-              <Pressable 
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 12,
-                  paddingHorizontal: 16,
-                  backgroundColor: pressed ? '#1A1F24' : 'transparent',
-                })}
-              >
-                <Ionicons name="settings-outline" size={16} color="#7D8590" style={{ marginRight: 10 }} />
-                <Text style={{ color: '#FFFFFF', fontSize: 14 }}>Cuenta</Text>
-              </Pressable>
-
-              {/* Opción 3: Notificaciones */}
-              <Pressable 
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 12,
-                  paddingHorizontal: 16,
-                  backgroundColor: pressed ? '#1A1F24' : 'transparent',
-                })}
-              >
-                <Ionicons name="notifications-outline" size={16} color="#7D8590" style={{ marginRight: 10 }} />
-                <Text style={{ color: '#FFFFFF', fontSize: 14 }}>Notificaciones</Text>
-              </Pressable>
-
-              {/* Separador sutil antes de la acción destructiva */}
-              <View style={{ height: 1, backgroundColor: '#21262C', marginVertical: 4 }} />
-
               {/* Opción Destructiva: Cerrar sesión */}
               <Pressable 
                 onPress={volverAlLogin}

@@ -15,7 +15,7 @@ La app muestra datos obtenidos del servidor; el código revisado no implementa a
 ### Flujo de navegación y sesión
 
 ```mermaid
-flowchart TD
+graph TD
     Start([Inicio de la App]) --> CheckToken{¿Token en Expo SecureStore?}
     CheckToken -- No --> Login[Pantalla: Inicio de Sesión]
     Login -->|Credenciales válidas| SaveToken[Guardar token en SecureStore]

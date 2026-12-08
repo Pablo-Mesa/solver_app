@@ -1,48 +1,74 @@
+
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
-export default function TarjetaInfo({ iconoUrl, empresa, fecha, accion, turno, tarifa }) {
+export default function TarjetaInfo({
+  iconoUrl,
+  empresa,
+  fecha,
+  accion,
+  turno,
+  tarifa,
+  requiereFactura,
+  rendicion
+}) {
+  // Determinar el estado de la producción
+  const requiereFacturaNumero = Number(requiereFactura);
+  const rendicionNumero = Number(rendicion);
+
+  let estadoRendicion = null;
+
+  if (requiereFacturaNumero === 0) {
+    estadoRendicion = 'Solo entrega';
+  } else if (requiereFacturaNumero === 1 && rendicionNumero === 0) {
+    estadoRendicion = 'Rendición pendiente';
+  } else if (requiereFacturaNumero === 1 && rendicionNumero === 1) {
+    estadoRendicion = 'Rendición realizada';
+  }
+
   return (
     <View style={styles.contenedorPrincipal}>
       <View style={styles.tarjetaFila}>
-        
-        {/* Contenedor Izquierdo: Icono e Información Principal */}
+
         <View style={styles.contenedorIzquierdo}>
-          
-          {/* Contenedor del Icono / Imagen de la empresa */}
+
           <View style={styles.contenedorIcono}>
             {iconoUrl ? (
-              <Image 
-                source={{ uri: iconoUrl }} 
+              <Image
+                source={{ uri: iconoUrl }}
                 style={styles.imagenIcono}
                 resizeMode="cover"
               />
             ) : (
-              /* Fallback en caso de que no haya URL de icono */
               <View style={styles.fallbackIcono} />
             )}
           </View>
 
-          {/* Textos Informativos */}
           <View style={styles.contenedorTextos}>
             <Text style={styles.textoEmpresa} numberOfLines={1}>
               {empresa}
             </Text>
+
             <Text style={styles.textoAccion}>
               {accion} • {turno}
             </Text>
+
+            {estadoRendicion !== null && (
+              <Text style={styles.textoEstadoRendicion}>
+                {estadoRendicion}
+              </Text>
+            )}
+
             <Text style={styles.textoFecha}>
               {fecha}
             </Text>
           </View>
 
-          {/* Tarifa */}
           <Text style={styles.textoTarifa}>
             {tarifa}
           </Text>
         </View>
 
-        {/* Contenedor Derecho */}
         <View style={styles.contenedorDerecho} />
 
       </View>
@@ -54,7 +80,7 @@ const styles = StyleSheet.create({
   contenedorPrincipal: {
     flexDirection: 'column',
     gap: 8,
-    width: '100%', // w-72 equivale a 72 * 4 = 288px
+    width: '100%',
     zIndex: 50,
   },
   tarjetaFila: {
@@ -76,8 +102,6 @@ const styles = StyleSheet.create({
   },
   contenedorIcono: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    // Nota: backdrop-blur no es soportado nativamente por Android en React Native.
-    // Si necesitas desenfoque severo en ambas plataformas, considera @react-native-community/blur
     padding: 4,
     borderRadius: 8,
     width: 50,
@@ -86,7 +110,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   imagenIcono: {
-    width: 46, // Prioricé el tamaño estricto que tenías en tu style inline
+    width: 46,
     height: 46,
     borderRadius: 50,
   },
@@ -94,7 +118,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     backgroundColor: '#2b9875',
-    borderRadius: 12, // full circle para un tamaño de 24
+    borderRadius: 12,
   },
   contenedorTextos: {
     flex: 1,
@@ -108,6 +132,12 @@ const styles = StyleSheet.create({
     color: '#9ca3af',
     fontSize: 12,
     marginTop: 2,
+  },
+  textoEstadoRendicion: {
+    color: '#2b9875',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 3,
   },
   textoFecha: {
     color: '#6b7280',

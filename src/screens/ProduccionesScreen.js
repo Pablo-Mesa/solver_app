@@ -258,14 +258,20 @@ export default function ProduccionesScreen({ token, onVolver }) {
               void consultar(formatToYYYYMMDD(date), itemValue);
             }}
             style={styles.picker}
+            dropdownIconColor="#666666"
           >
-            <Picker.Item label="Selecciona una empresa..." value="" />
+            <Picker.Item
+              label="Selecciona una empresa..."
+              value=""
+              color="#333333"
+            />
 
             {empresas.map((empresa) => (
               <Picker.Item
                 key={empresa.id_grupo}
                 label={empresa.nombre}
                 value={empresa.id_grupo}
+                color="#333333"
               />
             ))}
           </Picker>
@@ -296,6 +302,8 @@ export default function ProduccionesScreen({ token, onVolver }) {
                         accion={produccion.accion}
                         turno={produccion.turno}
                         tarifa={formatoGuaranies(produccion.tarifa_detalle)}
+                        requiereFactura={produccion.requiere_factura}
+                        rendicion={produccion.rendicion}
                       />
                     );
                   })}
@@ -512,6 +520,7 @@ const styles = StyleSheet.create({
     height: 50,
     textAlign: 'right',
     width: '50%',
+    backgroundColor: '#F4F5F6',    
     borderWidth: 1,
     borderColor: '#cccccc',
     borderRadius: 6,

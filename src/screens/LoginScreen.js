@@ -66,19 +66,22 @@ export default function LoginScreen({ onContinuar }) {
     }
   };
 
-  return (    
-    <KeyboardAvoidingView
-      style={{flex:1}}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}> 
+return (
+  <KeyboardAvoidingView
+    style={styles.pantallaCompleta}
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+  >
+    <StatusBar style="dark" backgroundColor="#ffffff" />
 
-      <ScrollView
-        contentContainerStyle={styles.contenidoScroll}
-        keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.scrollView}
+      contentContainerStyle={styles.contenidoScroll}
+      keyboardShouldPersistTaps="handled"
+    >
 
-        <View style={styles.container}>
-          <StatusBar style="auto" />
+      <View style={styles.container}>
 
-          <LogoSolver size={80} />
+        <LogoSolver size={80} showText={true} />
 
           <Text style={styles.titulo}>Bienvenidos a Solver App</Text>
           <Text style={styles.subtitulo}>Cuaderno y Control de Asistencias</Text>
@@ -143,12 +146,21 @@ export default function LoginScreen({ onContinuar }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create({  
   container: {
-    width: '100%',    
+    flex: 1,
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#ffffff',
+  },
+  pantallaCompleta: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  scrollView: {
+    flex: 1,
+    backgroundColor: '#ffffff',
   },
   titulo: {
     fontSize: 24,
@@ -203,6 +215,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingVertical: 30,
+    backgroundColor: '#ffffff',
   },
   botonDeshabilitado: {
     opacity: 0.6,
